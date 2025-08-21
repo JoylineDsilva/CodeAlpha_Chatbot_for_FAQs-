@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>FAQ Chatbot</title>
+    <link rel="stylesheet" href="/static/style.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Poppins&display=swap" rel="stylesheet" />
+</head>
+<body>
+    <div class="chat-container">
+        <header class="chat-header">
+            <img src="https://img.icons8.com/ios-filled/50/007BFF/chat.png" alt="Chatbot Icon" />
+            <h1>FAQ Chatbot</h1>
+        </header>
+        <main id="chatlog" class="chat-log"></main>
+        <form id="chat-form" class="chat-form">
+            <input
+                type="text"
+                id="user-input"
+                autocomplete="off"
+                placeholder="Ask me anything..."
+                required
+            />
+            <button type="submit">Send</button>
+        </form>
+    </div>
+
+    <script>
+        const form = document.getElementById("chat-form");
+        const input = document.getElementById("user-input");
+        const chatlog = document.getElementById("chatlog");
+
+        function scrollToBottom() {
+            chatlog.scrollTop = chatlog.scrollHeight;
+        }
+
+        function showTyping() {
+            const typingElem = document.createElement("div");
+            typingElem.classList.add("bot-msg", "typing");
+            typingElem.innerHTML = '<span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span>';
+            chatlog.appendChild(typingElem);
+            scrollToBottom();
+            return typingElem;
+        }
+
+        form.onsubmit = async (e) => {
+            e.preventDefault();
+            const userText = input.value.trim();
+            if (!userText) return;
+
+            // Show user message
+            const userMsgElem = document.createElement("div");
+            userMsgElem.classList.add("user-msg");
+            userMsgElem.textContent = userText;
+            chatlog.appendChild(userMsgElem);
+            scrollToBottom();
+
+            input.value = "";
+            input.disabled = true;
+
+            // Show typing indicator
+            const typingElem = showTyping();
+
+            try {
+                const res = await fetch("/get", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+                    body: "msg=" + encodeURIComponent(userText),
+                });
+                const data = await res.json();
+
+                // Remove typing indicator
+                typingElem.remove();
+
+                // Show bot reply
+                const botMsgElem = document.createElement("div");
+                botMsgElem.classList.add("bot-msg");
+                botMsgElem.textContent = data.response;
+                chatlog.appendChild(botMsgElem);
+                scrollToBottom();
+            } catch (error) {
+                typingElem.remove();
+                const errorElem = document.createElement("div");
+                errorElem.classList.add("bot-msg");
+                errorElem.textContent = "Oops! Something went wrong.";
+                chatlog.appendChild(errorElem);
+                scrollToBottom();
+            } finally {
+                input.disabled = false;
+                input.focus();
+            }
+        };
+
+        // Focus input on page load
+        window.onload = () => input.focus();
+    </script>
+</body>
+</html>
